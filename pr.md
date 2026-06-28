@@ -1,56 +1,40 @@
-# PR: Empty States, Help Center, Deployment Pipeline, and Profile Settings
-
-Closes #448 · Closes #439 · Closes #436 · Closes #438
-
----
-
 ## Summary
 
-### #448 — Empty-state pages (Portfolio, History, Notifications)
+Resolves four linked issues in a single branch: onboarding flow, responsive nav, async state system, and performance optimisation pass.
 
-- **SandboxContext**: Added `"notifications"` to `ModuleType` and default scenarios so the sandbox controls all four major pages.
-- **SandboxClientPage**: Extended module labels, default state, and quick-action buttons to include Notifications.
-- **Portfolio page** (`/dashboard/portfolio`): Replaced the static "Chart coming soon" placeholder with a full sandbox-driven state machine — `empty` (EmptyState + "Connect wallet" CTA), `loading` (skeleton), `timeout` (error + Retry), `partial-failure` (partial data + amber warning banner), and `success` (mock holdings table with allocation bars, stat cards).
-- **Notifications page** (`/dashboard/notifications`): Restructured into a tabbed layout. New **Inbox** tab shows a notification list (unread indicators, mark-as-read actions) with `empty`, `loading`, and `partial-failure` states driven by SandboxContext. The original toast/banner **System Demo** tab is preserved in full.
+## Changes
 
-All empty states follow the spec: 24–48 px icon in rounded container, `max-w-[420px]` body text, heading → body → CTA hierarchy, no layout shift when toggling sandbox scenarios.
+**#440 — Onboarding flow (first-time users)**
+- `/onboarding` page renders `OnboardingFlow` and redirects to dashboard on complete/skip
+- `OnboardingGate` wraps the dashboard page — first-time users (no localStorage state) see the 3-step flow inline before the dashboard renders
+- Completion state persisted via existing `onboarding-state.ts` / `STORAGE_KEYS.ONBOARDING_STATE`
+- `OnboardingSettings` card surfaced in `/dashboard/settings` so users can review or reset onboarding at any time
+- Steps: Wallet Connect → Strategy Overview → First Deposit, each with primary action + skip
 
----
+**#454 — Responsive navigation**
+- Fixed `TopHeader` left-offset breakpoints: was `md:left-64` (skipped tablet rail), now `sm:left-14 lg:left-64` — matches sidebar layout at all three breakpoints (mobile / tablet rail 56px / desktop 256px)
+- Sidebar: icon-only rail at 640–1023 px, expands on toggle; full at ≥ 1024 px; hidden on mobile
+- `MobileBottomNav`: fixed bottom bar below 640 px, 44 px touch targets, `aria-current="page"` on active item
+- All nav items meet 44 px min touch target; pointer targets 36 px min on toggle button
 
-### #439 — Help Center, FAQs, and Support Contact Flow
+**#441 — Global async state system**
+- `ErrorBlock`, `EmptyState`, `DataBoundary`, `useAsyncData`, `useAsyncState` — fully wired across portfolio, strategy, transaction, history, and audit pages
+- Skeleton presets (`DashboardSkeleton`, `TableSkeleton`, `TransactionFormSkeleton`, etc.) match final layout dimensions
+- Every error state includes title, description, and retry action
+- `/dashboard/async-states` dev page demonstrates all loading/empty/error flows
 
-- **New page** `/dashboard/help` — three keyboard-accessible tabs:
-  - **FAQs**: searchable + category-filtered accordion list (`FAQSection`). Accordions use `aria-expanded`, `aria-controls`, and keyboard Enter/Space handling for full screen-reader support.
-  - **Transaction Help**: per-issue symptom / solution / prevention guide with severity badges (`TransactionGuidance`).
-  - **Contact Support**: validated form with char counters on Subject and Message fields, async transaction ID lookup, error summary banner on submit, and a success state showing a generated reference ID and next-step guidance (`SupportForm`).
-- **Route metadata**: `/dashboard/help` registered with `HelpCircle` icon in sidebar nav and command palette.
+**#443 — Performance optimisation**
+- `next.config.mjs`: gzip compression, AVIF/WebP images, `removeConsole` in production, `optimizePackageImports` for `lucide-react`
+- `@next/bundle-analyzer` wired via `yarn analyze` (`ANALYZE=true`)
+- Route-level code splitting via Next.js App Router + `Suspense` boundaries on every dashboard route
+- Skeletons used on all async-heavy sections — no layout shift during load
 
----
+## Checks
 
-### #436 — Deployment Pipeline for Web Frontend
+- `npx tsc --noEmit` — 9 pre-existing errors in demo/test/chart files, none introduced by this PR
+- `npx next lint` — ✔ no warnings or errors
 
-- **`deploy-staging.yml`**: Fixed — was using `npm` (project uses Yarn), incorrect `working-directory`, missing `yarn.lock` cache. Now uses `yarn install --frozen-lockfile`, adds `typecheck` + `lint` before build, passes `NODE_ENV=production` consistently.
-- **`deploy-production.yml`**: Same fixes applied. Production deploys to Vercel with `--prod` flag on merge to `main`.
-- **`Dockerfile`**: Multi-stage build (`deps → builder → runner`) using `node:20-alpine`. Non-root `nextjs` user for the runtime image. Build args for `NEXT_PUBLIC_APP_ENV` / `NEXT_PUBLIC_APP_URL`.
-- **`docs/deployment.md`**: Expanded with env-var reference table, manual deploy commands, Docker usage, complete pre-release checklist, and step-by-step rollback instructions (Vercel Dashboard, git revert, Vercel CLI) with post-rollback verification checklist.
-
----
-
-### #438 — User Profile and Account Settings
-
-- **Settings page** (`/dashboard/settings`): Added a **Profile** section at the top with link-actions to `/profile` for "Display Name & Preferences", "Language & Region", and "Currency Display". Existing Wallet / Notifications / Security sections preserved with "Coming soon" badges.
-- **Profile page** (`/profile`): Breadcrumb updated to link back to `/dashboard/settings` so navigation is bidirectional. The full profile form — display name, locale, timezone, currency format, sticky save/cancel row, inline field errors, summary error banner, success banner, localStorage persistence — was already complete and satisfies all spec requirements (24 px group spacing, inline + banner validation, save persists after refresh).
-
----
-
-## Test Plan
-
-- [ ] **Portfolio** — toggle Sandbox to each of the 5 scenarios; verify no layout shift and correct state renders; "Connect wallet" CTA navigates to `/dashboard`
-- [ ] **Notifications** — switch Inbox ↔ System Demo tabs; toggle Sandbox empty/loading/partial-failure/success on Notifications module
-- [ ] **History** — confirm existing sandbox scenarios (empty, loading, timeout, partial-failure) still work
-- [ ] **Help › FAQs** — search, category filter, keyboard expand/collapse (Enter + Space), no-results state
-- [ ] **Help › Transaction Help** — select an issue, expand Symptoms / Solutions / Prevention sections
-- [ ] **Help › Contact Support** — submit with empty fields (error summary + inline errors); fix and submit (success state + reference ID); enter "404" in Transaction ID field (async validation error)
-- [ ] **Staging deploy** — push to `dev` branch; confirm GitHub Actions → Deploy to Staging completes green
-- [ ] **Profile** — edit display name → save → hard-refresh → value persists via localStorage
-- [ ] **Settings → Profile** — links navigate to `/profile`; `/profile` breadcrumb links back to `/dashboard/settings`
+Closes #440
+Closes #454
+Closes #441
+Closes #443
