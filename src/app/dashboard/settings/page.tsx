@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, ChevronRight, Globe, Shield, UserRound, Wallet } from "lucide-react";
+import { Bell, ChevronRight, Globe, LayoutDashboard, Shield, UserRound, Wallet } from "lucide-react";
 import SettingsLoading from "./loading";
+import OnboardingSettings from "@/components/settings/OnboardingSettings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings — NeuroWealth" };
@@ -140,6 +141,11 @@ function SettingsContent() {
           action={<LinkAction href="/profile" label="Open profile" />}
         />
       </SettingsSection>
+
+      <section aria-labelledby="section-onboarding">
+        <h2 id="section-onboarding" className="sr-only">Onboarding</h2>
+        <OnboardingSettings />
+      </section>
     </div>
   );
 }
